@@ -274,7 +274,9 @@ document.addEventListener('submit', async (e) => {
   try {
     const r = await api('create', { booking: S.form });
     S.form = { ...S.form, prenom: '', nom: '', whatsapp: '', email: '', arrivee: '', depart: '', prix_nuit: '' };
-    S.busy = false; await load(); S.sel = r.booking.id; S.screen = 'detail'; render();
+    S.busy = false;
+    if (S.data) S.data.bookings = [r.booking, ...S.data.bookings.filter((b) => b.id !== r.booking.id)];
+    S.sel = r.booking.id; S.screen = 'detail'; render(); load();
     S.modal = { id: r.booking.id, kind: 'acompte', libre: '' }; renderModal(model());
     toast(`Réservation ${r.booking.id} créée. Choisissez le montant du lien à envoyer.`);
   } catch (err) { S.busy = false; S.ferr = err.message; render(); }
