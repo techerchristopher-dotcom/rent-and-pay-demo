@@ -176,9 +176,9 @@ function feesBox() {
     <div class="fees-h"><strong>Frais de paiement par carte</strong><span class="pill" style="background:#E2F2F0;color:#0A5F5B">Payés par le client</span></div>
     <p class="note" style="margin:4px 0 10px">Ajoutés au montant et affichés au client avant qu’il paie. L’hôtel reçoit 100 % du montant. Rent and Pay ne prend rien sur les paiements.</p>
     <div class="fees-g">
-      <div><span>Carte européenne</span><b>1,5 % + 0,25 €</b><small>La plupart des clients</small></div>
+      <div><span>Carte européenne</span><b>1,5 % + 0,25 €</b><small>Carte premium : 2,8 % + 0,25 €</small></div>
       <div><span>Carte britannique</span><b>2,5 % + 0,25 €</b><small>Royaume-Uni</small></div>
-      <div><span>Carte hors Europe</span><b>3,25 % + 0,25 €</b><small>États-Unis, Afrique…</small></div>
+      <div><span>Carte hors Europe</span><b>3,15 % + 0,25 €</b><small>États-Unis, Afrique… (+ 2 % si autre devise)</small></div>
       <div><span>Exemple : séjour de ${fmt(ex)}</span><b>+ ${fmt(f)}</b><small>Le client paie ${fmt(ex + f)}, l’hôtel reçoit ${fmt(ex)}</small></div>
     </div></section>`;
 }
