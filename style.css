@@ -87,3 +87,9 @@ label.check input{width:22px;min-height:22px;height:22px;accent-color:#0B7A75}
 .testbar details{margin-top:8px}.testbar summary{cursor:pointer;font-weight:600;color:#8A5300;min-height:32px;display:flex;align-items:center}
 .testbar .t td{font-size:14px;vertical-align:top}
 @media (max-width:820px){.tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fees{padding:16px 20px}.fees-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fees-h strong{font-size:17px}
+.fees-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fees-g>div,.feeline>div{background:#F4F7F8;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}
+.fees-g span,.feeline span{font-size:13px;color:#5B6B7A;font-weight:600}.fees-g b{font-size:18px}.fees-g small{font-size:12px;color:#5B6B7A}
+.feeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.feeline b{font-size:17px}
+@media (max-width:820px){.fees-g,.feeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
