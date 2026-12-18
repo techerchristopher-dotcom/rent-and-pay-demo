@@ -1,9 +1,11 @@
 // Rent and Pay — démo fonctionnelle étape 1. Données réelles : fonction rp-api (Supabase Rentanoo).
 const API = 'https://tbsgzykqcksmqxpimwry.supabase.co/functions/v1/rp-api';
 const COMMISSION = 0; // Rent and Pay ne prend rien sur les paiements : il se rémunère par l'abonnement.
-// Frais de paiement payés par le client : couvrent Stripe au tarif carte européenne (1,5 % + 0,25 €).
-const FEE_PCT = 0.015, FEE_FIXED = 0.25;
-const feeFor = (a) => Math.round((Math.ceil(((Number(a) + FEE_FIXED) / (1 - FEE_PCT)) * 100) / 100 - Number(a)) * 100) / 100;
+// Frais de carte INCLUS dans le prix : le client paie le montant affiché. Coût Stripe à la charge de l'hôtel.
+const STRIPE_PCT = 0.015, STRIPE_FIXED = 0.25; // carte européenne standard (estimation avant paiement)
+const stripeEst = (a) => Math.round((Number(a) * STRIPE_PCT + STRIPE_FIXED) * 100) / 100;
+// Frais Stripe d'un paiement : le réel quand Stripe l'a donné, sinon l'estimation carte européenne.
+const stripeOf = (p) => (p.stripe_fee !== null && p.stripe_fee !== undefined ? Number(p.stripe_fee) : stripeEst(Number(p.amount) + Number(p.fee || 0)));
 
 (function keepCode() {
   const u = new URL(location.href);
@@ -151,19 +153,19 @@ function testBar(m) {
     const det = (p.stripe_fee_details || []).map((f) => `<div>${esc(FEE_TYPE[f.type] || f.type)}${f.description ? ` <span class="note">(${esc(f.description)})</span>` : ''} : <strong>${cur(f.amount, f.currency)}</strong></div>`).join('');
     const conv = p.client_currency && p.client_currency !== p.stripe_currency ? `<div class="note">Le client a payé en ${p.client_currency.toUpperCase()} : ${cur(p.client_amount, p.client_currency)} (conversion par Stripe)</div>` : '';
     const ppct = Number(p.stripe_charged) > 0 ? ((Number(p.stripe_fee) / Number(p.stripe_charged)) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : '0';
-    return `<tr><td class="num">${dt(p.paid_at)}<div class="note">${esc(p.receipt)}</div></td><td>${b ? esc(b.name) : p.booking_id}<div class="note">${esc(p.kind)} ${fmt(p.amount)} + frais client ${fmt(p.fee)}</div></td>
+    return `<tr><td class="num">${dt(p.paid_at)}<div class="note">${esc(p.receipt)}</div></td><td>${b ? esc(b.name) : p.booking_id}<div class="note">${esc(p.kind)} ${fmt(p.amount)}${Number(p.fee) > 0 ? ` + frais client ${fmt(p.fee)} (ancien lien)` : ''}</div></td>
       <td class="num r">${cur(p.stripe_charged, p.stripe_currency)}${conv}</td><td class="num">${det || '—'}<div style="margin-top:2px">Total : <strong style="color:#A0281C">${cur(p.stripe_fee, p.stripe_currency)}</strong> <span class="note">(${ppct} %)</span></div></td>
-      <td class="num r" style="font-weight:700">${cur(p.stripe_net, p.stripe_currency)}</td><td class="num r" style="color:${Number(p.fee) - Number(p.stripe_fee) >= 0 ? '#0A5F5B' : '#A0281C'};font-weight:700">${Number(p.fee) - Number(p.stripe_fee) >= 0 ? '+' : '−'} ${fmt(Math.abs(Number(p.fee) - Number(p.stripe_fee)))}</td></tr>`;
+      <td class="num r" style="font-weight:700">${cur(p.stripe_net, p.stripe_currency)}</td><td class="num r" style="color:#A0281C;font-weight:700">${ppct} %</td></tr>`;
   }).join('');
   const waiting = pays.length - known.length;
   return `<section class="testbar" aria-label="Coût des encaissements Stripe (test)">
     <div class="tb-head"><span class="tb-tag">TEST</span><strong>Ce que coûtent les encaissements</strong><span class="note">Frais Stripe réels, lus sur chaque transaction. Bandeau provisoire.</span></div>
     ${known.length ? `<div class="tb-kpis">
-      <div><span>Débité aux clients</span><b>${fmt(charged)}</b><small>${known.length} paiement(s), frais client inclus</small></div>
+      <div><span>Débité aux clients</span><b>${fmt(charged)}</b><small>${known.length} paiement(s)</small></div>
       <div><span>Frais Stripe</span><b style="color:#A0281C">− ${fmt(fee)}</b><small>${pct} % du débité</small></div>
       <div><span>Net reçu (Stripe)</span><b>${fmt(net)}</b><small>Ce qui arrive sur le compte</small></div>
-      <div><span>Frais payés par les clients − frais Stripe</span><b style="color:${bal >= 0 ? '#0A5F5B' : '#A0281C'}">${bal >= 0 ? '+' : '−'} ${fmt(Math.abs(bal))}</b><small>${bal >= 0 ? 'Stripe est couvert par le client' : 'Écart à notre charge (anciens liens à 3 %, carte hors Europe…)'}</small></div></div>
-    <details ${S.screen === 'resas' ? 'open' : ''}><summary>Détail par paiement</summary><div class="scroll"><table class="t" style="min-width:860px"><thead><tr><th>Date</th><th>Client</th><th class="r">Débité</th><th>Frais Stripe (détail)</th><th class="r">Net reçu</th><th class="r">Frais client − Stripe</th></tr></thead><tbody>${rows}</tbody></table></div></details>`
+      <div><span>Coût pour l’hôtel</span><b style="color:#A0281C">${pct} %</b><small>Frais inclus dans le prix, déduits du versement</small></div></div>
+    <details ${S.screen === 'resas' ? 'open' : ''}><summary>Détail par paiement</summary><div class="scroll"><table class="t" style="min-width:860px"><thead><tr><th>Date</th><th>Client</th><th class="r">Débité</th><th>Frais Stripe (détail)</th><th class="r">Net reçu</th><th class="r">Coût en %</th></tr></thead><tbody>${rows}</tbody></table></div></details>`
     : `<p class="note" style="margin:6px 0 0">${pays.length ? 'Frais en cours de lecture chez Stripe…' : 'Aucun encaissement pour l’instant. Les frais Stripe réels s’afficheront ici dès le premier paiement.'}</p>`}
     ${known.length && waiting ? `<p class="note" style="margin:6px 0 0">${waiting} paiement(s) en cours de lecture chez Stripe.</p>` : ''}
   </section>`;
@@ -171,21 +173,21 @@ function testBar(m) {
 
 // Encart « frais de paiement » : la réponse à « les frais sont à combien ? ».
 function feesBox() {
-  const ex = 500, f = feeFor(ex);
-  return `<section class="card fees" aria-label="Frais de paiement">
-    <div class="fees-h"><strong>Frais de paiement par carte</strong><span class="pill" style="background:#E2F2F0;color:#0A5F5B">Payés par le client</span></div>
-    <p class="note" style="margin:4px 0 10px">Ajoutés au montant et affichés au client avant qu’il paie. L’hôtel reçoit 100 % du montant. Rent and Pay ne prend rien sur les paiements.</p>
+  const ex = 500, f = stripeEst(ex);
+  return `<section class="card fees" aria-label="Frais de carte">
+    <div class="fees-h"><strong>Frais de carte bancaire</strong><span class="pill" style="background:#E2F2F0;color:#0A5F5B">Inclus dans le prix</span></div>
+    <p class="note" style="margin:4px 0 10px">Le client paie le prix affiché, rien de plus. Les frais de la banque des cartes (Stripe) sont déduits du versement à l’hôtel. Rent and Pay ne prend rien sur les paiements.</p>
     <div class="fees-g">
       <div><span>Carte européenne</span><b>1,5 % + 0,25 €</b><small>Carte premium : 2,8 % + 0,25 €</small></div>
       <div><span>Carte britannique</span><b>2,5 % + 0,25 €</b><small>Royaume-Uni</small></div>
       <div><span>Carte hors Europe</span><b>3,15 % + 0,25 €</b><small>États-Unis, Afrique… (+ 2 % si autre devise)</small></div>
-      <div><span>Exemple : séjour de ${fmt(ex)}</span><b>+ ${fmt(f)}</b><small>Le client paie ${fmt(ex + f)}, l’hôtel reçoit ${fmt(ex)}</small></div>
+      <div><span>Exemple : séjour de ${fmt(ex)}</span><b>− ${fmt(f)}</b><small>Le client paie ${fmt(ex)}, l’hôtel reçoit ${fmt(ex - f)} (carte européenne)</small></div>
     </div></section>`;
 }
 function feeLine(a) {
-  if (!(Number(a) > 0)) return '<div class="feewrap note">Le client paie en plus les frais de paiement par carte (1,5 % + 0,25 € pour une carte européenne).</div>';
-  const f = feeFor(a);
-  return `<div class="feewrap feeline num"><div><span>Montant</span><b>${fmt(a)}</b></div><div><span>+ Frais de paiement</span><b>${fmt(f)}</b></div><div><span>= Débité au client</span><b>${fmt(Number(a) + f)}</b></div><div><span>L’hôtel reçoit</span><b style="color:#0A5F5B">${fmt(a)}</b></div></div>`;
+  if (!(Number(a) > 0)) return '<div class="feewrap note">Frais de carte inclus : le client paie le montant, sans supplément.</div>';
+  const f = stripeEst(a);
+  return `<div class="feewrap feeline num"><div><span>Le client paie</span><b>${fmt(a)}</b></div><div><span>Supplément client</span><b>0 €</b></div><div><span>− Frais de carte (estim.)</span><b>${fmt(f)}</b></div><div><span>L’hôtel reçoit</span><b style="color:#0A5F5B">≈ ${fmt(Number(a) - f)}</b></div></div>`;
 }
 
 function pill(b) { return `<span class="pill" style="background:${b.st[1]};color:${b.st[2]}">${b.st[0]}</span>`; }
@@ -311,7 +313,7 @@ function hotelFigures(m, hotel) {
   const pays = m.d.payments.filter((p) => bk.some((b) => b.id === p.booking_id));
   const credits = (m.d.credits || []).filter((c) => bk.some((b) => b.id === c.booking_id));
   const enc = r2(pays.reduce((s, p) => s + Number(p.amount), 0) - credits.reduce((s, c) => s + Number(c.amount), 0));
-  const com = r2(Math.max(0, enc) * COMMISSION);
+  const com = r2(pays.reduce((t, p) => t + stripeOf(p) - Number(p.fee || 0), 0)); // frais de carte à la charge de l'hôtel
   const vir = r2(m.d.virements.filter((v) => v.hotel === hotel).reduce((s, v) => s + Number(v.amount), 0));
   return { pays, credits, enc, com, vir, solde: r2(Math.max(0, enc - com - vir)), virs: m.d.virements.filter((v) => v.hotel === hotel) };
 }
@@ -345,7 +347,7 @@ function vChiffres(m) {
   const chart = keys.length ? `<div class="chart">${keys.map((k) => `<div class="bar"><div class="num note" style="font-weight:700;color:#12263A">${fmt(months[k])}</div><div style="height:${Math.max(4, Math.round(months[k] / mx * 140))}px"></div><div class="note">${new Date(k + '-01').toLocaleDateString('fr-FR', { month: 'short' })}</div></div>`).join('')}</div>` : '<p class="muted">Aucun encaissement pour l’instant.</p>';
   const kpi = (l, v, s, c = '#12263A') => `<div class="card kpi"><div class="l">${l}</div><div class="v disp num" style="color:${c}">${v}</div><div class="s">${s}</div></div>`;
   return `<h1 class="page disp">Chiffres de l’hôtel</h1><p class="muted" style="margin:4px 0 18px">${esc(S.form.hotel)} : encaissé, solde dû par Rentanoo, virements, documents.</p>
-  <div class="kpis">${kpi('Encaissé (net des avoirs)', fmt(h.enc), `${h.pays.length} paiement(s)`)}${kpi('Solde dû par Rentanoo', fmt(h.solde), 'Versé sous 30 jours, regroupé', '#0A5F5B')}${kpi('Virements reçus', fmt(h.vir), `${h.virs.length} virement(s)`)}${kpi('Prélevé par Rent and Pay', fmt(0), '0 % sur les paiements, abonnement à part', '#5B6B7A')}</div>
+  <div class="kpis">${kpi('Encaissé (net des avoirs)', fmt(h.enc), `${h.pays.length} paiement(s)`)}${kpi('Solde dû par Rentanoo', fmt(h.solde), 'Versé sous 30 jours, regroupé', '#0A5F5B')}${kpi('Virements reçus', fmt(h.vir), `${h.virs.length} virement(s)`)}${kpi('Frais de carte (Stripe)', fmt(h.com), 'Inclus dans les prix, déduits du versement', '#5B6B7A')}</div>
   <div class="cols"><div class="card"><h2 class="disp" style="font-size:19px;margin:0 0 14px">Encaissé par mois</h2>${chart}</div>
   <div class="card"><h2 class="disp" style="font-size:19px;margin:0 0 6px">Virements reçus</h2><p class="note" style="margin:0 0 6px">Sur votre compte en devises à Madagascar.</p>${h.virs.map((v) => `<div class="row"><span class="num">${dt(v.done_at)}</span><strong class="num">${fmt(v.amount)}</strong></div>`).join('') || '<p class="muted">Aucun virement pour l’instant.</p>'}</div></div>
   <h2 class="sec disp">Factures, reçus et avoirs</h2><div class="card scroll" style="padding:6px 12px">${docTable(docRows(m, S.form.hotel), false)}</div>`;
@@ -356,8 +358,8 @@ function vAdmin(m) {
   const figs = hotels.map((h) => ({ h, ...hotelFigures(m, h), n: m.bookings.filter((b) => b.hotel === h).length }));
   const kpi = (l, v, s, c = '#12263A') => `<div class="card kpi"><div class="l">${l}</div><div class="v disp num" style="color:${c}">${v}</div><div class="s">${s}</div></div>`;
   return `<h1 class="page disp">Hôtels et virements</h1><p class="muted" style="margin:4px 0 18px">Le solde dû à chaque hôtel, tenu par le logiciel. Marquez le virement quand il est fait.</p>
-  <div class="kpis">${kpi('À verser aux hôtels', fmt(figs.reduce((s, f) => s + f.solde, 0)), 'Virements regroupés, sous 30 jours')}${kpi('Prélevé sur les paiements', fmt(0), 'Rémunération par abonnement', '#0A5F5B')}${kpi('Hôtels', String(hotels.length), 'Chacun dans son espace isolé')}</div>
-  <div class="card scroll" style="padding:6px 12px">${figs.length ? `<table class="t" style="min-width:720px"><thead><tr><th>Hôtel</th><th class="r">Encaissé</th><th class="r">Commission</th><th class="r">Solde à verser</th><th>Dernier virement</th><th></th></tr></thead><tbody>
+  <div class="kpis">${kpi('À verser aux hôtels', fmt(figs.reduce((s, f) => s + f.solde, 0)), 'Virements regroupés, sous 30 jours')}${kpi('Frais de carte déduits', fmt(figs.reduce((t, f) => t + f.com, 0)), 'Rent and Pay ne prend rien : abonnement à part', '#0A5F5B')}${kpi('Hôtels', String(hotels.length), 'Chacun dans son espace isolé')}</div>
+  <div class="card scroll" style="padding:6px 12px">${figs.length ? `<table class="t" style="min-width:720px"><thead><tr><th>Hôtel</th><th class="r">Encaissé</th><th class="r">Frais de carte</th><th class="r">Solde à verser</th><th>Dernier virement</th><th></th></tr></thead><tbody>
   ${figs.map((f) => `<tr><td style="font-weight:700">${esc(f.h)}<div class="note" style="font-weight:400">${f.n} réservation(s)</div></td><td class="num r">${fmt(f.enc)}</td><td class="num r">${fmt(f.com)}</td><td class="num r" style="font-weight:700;color:${f.solde > 0 ? '#12263A' : '#0A5F5B'}">${f.solde > 0 ? fmt(f.solde) : 'À jour'}</td><td class="num">${f.virs[0] ? dt(f.virs[0].done_at) : '—'}</td><td><button class="sm" data-vir="${esc(f.h)}" data-amt="${f.solde}" ${f.solde > 0 ? '' : 'disabled'}>Marquer le virement fait</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted" style="margin:14px 8px">Aucun hôtel actif.</p>'}</div>`;
 }
 
