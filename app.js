@@ -40,7 +40,7 @@ const NAT = [
 ];
 const LANGS = [['fr', 'fr', 'Français'], ['en', 'gb', 'English'], ['it', 'it', 'Italiano'], ['pl', 'pl', 'Polski']];
 const LANG_NAME = { fr: 'en français', en: 'en anglais', it: 'en italien', pl: 'en polonais' };
-const flag = (cc) => cc ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '';
+const flag = (cc) => typeof cc === 'string' && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '';
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 function findNat(txt) {
   const q = norm(txt); if (q.length < 3) return null;
@@ -108,7 +108,7 @@ function model() {
     else if (paid > 0) st = ['Acompte reçu', '#E7EEFC', '#1E40AF'];
     else st = ['Aucun lien', '#EEF2F4', '#45535F'];
     const nuits = nightsOf(b.arrivee, b.depart);
-    return { ...b, name: `${b.prenom} ${b.nom}`, pays, links, credits, events, gross, credited, paid, total, reste, avoirDu, toRefund, pending, late, st, nuits, pct: total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0 };
+    return { ...b, cc: b.pays, name: `${b.prenom} ${b.nom}`, pays, links, credits, events, gross, credited, paid, total, reste, avoirDu, toRefund, pending, late, st, nuits, pct: total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0 };
   });
   return { d, bookings };
 }
@@ -168,7 +168,7 @@ function testBar(m) {
 
 function pill(b) { return `<span class="pill" style="background:${b.st[1]};color:${b.st[2]}">${b.st[0]}</span>`; }
 function gauge(b, big) { return `<div class="gauge${big ? ' big' : ''}"><div style="width:${b.pct}%"></div></div>`; }
-const natFlag = (b) => b.pays ? `<span class="flag" title="${esc(b.nationalite || '')}">${flag(b.pays)}</span>` : '';
+const natFlag = (b) => (typeof b.cc === 'string' && b.cc) ? `<span class="flag" title="${esc(b.nationalite || '')}">${flag(b.cc)}</span>` : '';
 
 function vResas(m) {
   const rows = m.bookings.map((b) => `<tr>
@@ -403,8 +403,8 @@ async function openPdf(num, btn) {
 }
 
 function editFrom(b) {
-  const n = NAT.find((x) => x[0] === b.pays);
-  return { hotel: b.hotel, prenom: b.prenom, nom: b.nom, whatsapp: b.whatsapp, email: b.email, nat: b.nationalite || (n ? n[1] : ''), pays: b.pays || '', nationalite: b.nationalite || '', langue: b.langue || 'fr', arrivee: b.arrivee, heure_arrivee: hh(b.heure_arrivee), depart: b.depart, heure_depart: hh(b.heure_depart), prix_nuit: String(b.prix_nuit) };
+  const n = NAT.find((x) => x[0] === b.cc);
+  return { hotel: b.hotel, prenom: b.prenom, nom: b.nom, whatsapp: b.whatsapp, email: b.email, nat: b.nationalite || (n ? n[1] : ''), pays: b.cc || '', nationalite: b.nationalite || '', langue: b.langue || 'fr', arrivee: b.arrivee, heure_arrivee: hh(b.heure_arrivee), depart: b.depart, heure_depart: hh(b.heure_depart), prix_nuit: String(b.prix_nuit) };
 }
 
 // ---------- actions ----------
