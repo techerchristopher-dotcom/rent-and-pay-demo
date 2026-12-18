@@ -160,7 +160,7 @@ function testBar(m) {
       <div><span>Frais Stripe</span><b style="color:#A0281C">− ${fmt(fee)}</b><small>${pct} % du débité</small></div>
       <div><span>Net reçu (Stripe)</span><b>${fmt(net)}</b><small>Ce qui arrive sur le compte</small></div>
       <div><span>Frais 3 % client − frais Stripe</span><b style="color:${bal >= 0 ? '#0A5F5B' : '#A0281C'}">${bal >= 0 ? '+' : '−'} ${fmt(Math.abs(bal))}</b><small>${bal >= 0 ? 'Les 3 % couvrent Stripe' : 'Les 3 % ne couvrent pas Stripe'}</small></div></div>
-    <details open><summary>Détail par paiement</summary><div class="scroll"><table class="t" style="min-width:860px"><thead><tr><th>Date</th><th>Client</th><th class="r">Débité</th><th>Frais Stripe (détail)</th><th class="r">Net reçu</th><th class="r">3 % client − Stripe</th></tr></thead><tbody>${rows}</tbody></table></div></details>`
+    <details ${S.screen === 'resas' ? 'open' : ''}><summary>Détail par paiement</summary><div class="scroll"><table class="t" style="min-width:860px"><thead><tr><th>Date</th><th>Client</th><th class="r">Débité</th><th>Frais Stripe (détail)</th><th class="r">Net reçu</th><th class="r">3 % client − Stripe</th></tr></thead><tbody>${rows}</tbody></table></div></details>`
     : `<p class="note" style="margin:6px 0 0">${pays.length ? 'Frais en cours de lecture chez Stripe…' : 'Aucun encaissement pour l’instant. Les frais Stripe réels s’afficheront ici dès le premier paiement.'}</p>`}
     ${known.length && waiting ? `<p class="note" style="margin:6px 0 0">${waiting} paiement(s) en cours de lecture chez Stripe.</p>` : ''}
   </section>`;
