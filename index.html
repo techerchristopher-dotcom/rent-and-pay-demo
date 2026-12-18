@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rent and Pay — démo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="rp">
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#0B7A75"/><path d="M9 23c3.2-5.2 6.4-7.8 9-7.8s5.8 2.6 9 7.8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="18" cy="11.5" r="2.6" fill="#F0B44C"/></svg>
+      <div><div class="disp brand-name">Rent and Pay</div><div class="brand-sub" id="space"></div></div>
+    </div>
+    <div class="roles" role="group" aria-label="Voir l’espace en tant que">
+      <span class="roles-l">Voir en tant que</span>
+      <button data-role="recep">Réceptionniste</button><button data-role="manager">Manager</button><button data-role="patron">Patron</button><button data-role="admin">Rentanoo</button>
+    </div>
+  </div>
+</header>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div class="wrap">
+  <nav id="tabs" class="tabs" aria-label="Sections"></nav>
+  <div id="live" class="live" hidden></div>
+  <main id="main"><p class="muted">Chargement…</p></main>
+</div>
+<div id="modal" class="overlay" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

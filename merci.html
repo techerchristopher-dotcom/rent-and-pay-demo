@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paiement — Rent and Pay</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="top-in"><div class="brand">
+<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#0B7A75"/><path d="M9 23c3.2-5.2 6.4-7.8 9-7.8s5.8 2.6 9 7.8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="18" cy="11.5" r="2.6" fill="#F0B44C"/></svg>
+<div><div class="disp brand-name">Rent and Pay</div><div class="brand-sub">by Rentanoo</div></div></div></div></header>
+<div class="wrap" style="max-width:560px">
+  <div class="card" id="box" style="text-align:center;margin-top:24px"><p class="muted">Vérification du paiement…</p></div>
+</div>
+<script>
+(async function () {
+  const box = document.getElementById('box');
+  const q = new URLSearchParams(location.search);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (q.get('annule')) { box.innerHTML = '<h1 class="disp">Paiement annulé</h1><p class="muted">Aucun montant n’a été débité. Vous pouvez rouvrir le lien reçu sur WhatsApp ou par e-mail pour payer plus tard.</p>'; return; }
+  const sid = q.get('session_id');
+  if (!sid) { box.innerHTML = '<p class="muted">Lien incomplet.</p>'; return; }
+  for (let i = 0; i < 6; i++) {
+    try {
+      const r = await fetch('https://tbsgzykqcksmqxpimwry.supabase.co/functions/v1/rp-api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'confirm', session_id: sid }) });
+      const j = await r.json();
+      if (j.ok) {
+        box.innerHTML = `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#E2F2F0"/><path d="M20 33l8 8 16-17" stroke="#0B7A75" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h1 class="disp" style="margin:10px 0 6px">Paiement reçu, merci ${esc(j.prenom)} !</h1>
+          <p style="font-size:18px;margin:0"><strong>${esc(j.montant)}</strong> pour votre séjour à ${esc(j.hotel)}.</p>
+          <p class="muted">Reste à payer : ${esc(j.reste)} · réservation ${esc(j.booking)}.<br>Votre reçu vous a été envoyé par e-mail et sur WhatsApp.</p>`;
+        return;
+      }
+    } catch (e) {}
+    await new Promise((res) => setTimeout(res, 2000));
+  }
+  box.innerHTML = '<h1 class="disp">Paiement en cours de confirmation</h1><p class="muted">Votre banque confirme le paiement. Vous recevrez votre reçu par e-mail et WhatsApp dès qu’il est validé.</p>';
+})();
+</script>
+</body>
+</html>
