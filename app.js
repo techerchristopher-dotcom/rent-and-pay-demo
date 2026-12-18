@@ -129,8 +129,41 @@ function render() {
   if (S.data) { live.hidden = false; live.innerHTML = `<span class="dot"></span> Données en direct, mises à jour toutes les 4 secondes ${S.data.live ? '<span class="badge-live">Paiements réels</span>' : ''}`; }
   const m = model();
   const view = { resas: vResas, new: vNew, edit: vEdit, detail: vDetail, activite: vActivite, chiffres: vChiffres, admin: vAdmin, docs: vDocs }[S.screen] || vResas;
-  $('#main').innerHTML = S.err ? `<div class="card"><p class="err">${esc(S.err)}</p></div>` : view(m);
+  $('#main').innerHTML = S.err ? `<div class="card"><p class="err">${esc(S.err)}</p></div>` : testBar(m) + view(m);
   renderModal(m);
+}
+
+// ---------- BANDEAU DE TEST : coût réel des encaissements Stripe (à retirer après les tests) ----------
+const FEE_TYPE = { stripe_fee: 'Frais de traitement Stripe', application_fee: 'Commission plateforme', tax: 'Taxe sur les frais' };
+const cur = (n, c) => (c && c.toLowerCase() !== 'eur' ? `${r2(n).toLocaleString('fr-FR')} ${c.toUpperCase()}` : fmt(n));
+function testBar(m) {
+  const pays = m.d.payments;
+  const known = pays.filter((p) => p.stripe_fee !== null && p.stripe_fee !== undefined);
+  const sum = (a, k) => r2(a.reduce((t, p) => t + Number(p[k] || 0), 0));
+  const charged = sum(known, 'stripe_charged'), fee = sum(known, 'stripe_fee'), net = sum(known, 'stripe_net'), clientFees = sum(known, 'fee');
+  const bal = r2(clientFees - fee);
+  const pct = charged > 0 ? ((fee / charged) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : '0';
+  const rows = known.slice().reverse().map((p) => {
+    const b = m.bookings.find((x) => x.id === p.booking_id);
+    const det = (p.stripe_fee_details || []).map((f) => `<div>${esc(FEE_TYPE[f.type] || f.type)}${f.description ? ` <span class="note">(${esc(f.description)})</span>` : ''} : <strong>${cur(f.amount, f.currency)}</strong></div>`).join('');
+    const conv = p.client_currency && p.client_currency !== p.stripe_currency ? `<div class="note">Le client a payé en ${p.client_currency.toUpperCase()} : ${cur(p.client_amount, p.client_currency)} (conversion par Stripe)</div>` : '';
+    const ppct = Number(p.stripe_charged) > 0 ? ((Number(p.stripe_fee) / Number(p.stripe_charged)) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : '0';
+    return `<tr><td class="num">${dt(p.paid_at)}<div class="note">${esc(p.receipt)}</div></td><td>${b ? esc(b.name) : p.booking_id}<div class="note">${esc(p.kind)} ${fmt(p.amount)} + frais client ${fmt(p.fee)}</div></td>
+      <td class="num r">${cur(p.stripe_charged, p.stripe_currency)}${conv}</td><td class="num">${det || '—'}<div style="margin-top:2px">Total : <strong style="color:#A0281C">${cur(p.stripe_fee, p.stripe_currency)}</strong> <span class="note">(${ppct} %)</span></div></td>
+      <td class="num r" style="font-weight:700">${cur(p.stripe_net, p.stripe_currency)}</td><td class="num r" style="color:${Number(p.fee) - Number(p.stripe_fee) >= 0 ? '#0A5F5B' : '#A0281C'};font-weight:700">${Number(p.fee) - Number(p.stripe_fee) >= 0 ? '+' : '−'} ${fmt(Math.abs(Number(p.fee) - Number(p.stripe_fee)))}</td></tr>`;
+  }).join('');
+  const waiting = pays.length - known.length;
+  return `<section class="testbar" aria-label="Coût des encaissements Stripe (test)">
+    <div class="tb-head"><span class="tb-tag">TEST</span><strong>Ce que coûtent les encaissements</strong><span class="note">Frais Stripe réels, lus sur chaque transaction. Bandeau provisoire.</span></div>
+    ${known.length ? `<div class="tb-kpis">
+      <div><span>Débité aux clients</span><b>${fmt(charged)}</b><small>${known.length} paiement(s), frais client inclus</small></div>
+      <div><span>Frais Stripe</span><b style="color:#A0281C">− ${fmt(fee)}</b><small>${pct} % du débité</small></div>
+      <div><span>Net reçu (Stripe)</span><b>${fmt(net)}</b><small>Ce qui arrive sur le compte</small></div>
+      <div><span>Frais 3 % client − frais Stripe</span><b style="color:${bal >= 0 ? '#0A5F5B' : '#A0281C'}">${bal >= 0 ? '+' : '−'} ${fmt(Math.abs(bal))}</b><small>${bal >= 0 ? 'Les 3 % couvrent Stripe' : 'Les 3 % ne couvrent pas Stripe'}</small></div></div>
+    <details open><summary>Détail par paiement</summary><div class="scroll"><table class="t" style="min-width:860px"><thead><tr><th>Date</th><th>Client</th><th class="r">Débité</th><th>Frais Stripe (détail)</th><th class="r">Net reçu</th><th class="r">3 % client − Stripe</th></tr></thead><tbody>${rows}</tbody></table></div></details>`
+    : `<p class="note" style="margin:6px 0 0">${pays.length ? 'Frais en cours de lecture chez Stripe…' : 'Aucun encaissement pour l’instant. Les frais Stripe réels s’afficheront ici dès le premier paiement.'}</p>`}
+    ${known.length && waiting ? `<p class="note" style="margin:6px 0 0">${waiting} paiement(s) en cours de lecture chez Stripe.</p>` : ''}
+  </section>`;
 }
 
 function pill(b) { return `<span class="pill" style="background:${b.st[1]};color:${b.st[2]}">${b.st[0]}</span>`; }

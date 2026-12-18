@@ -78,3 +78,12 @@ label.check input{width:22px;min-height:22px;height:22px;accent-color:#0B7A75}
 .bar>div{width:100%;max-width:56px;background:#0B7A75;border-radius:8px 8px 0 0}
 @media (max-width:640px){h1.page{font-size:26px}.three{grid-template-columns:1fr}.card{padding:18px}.big-n{font-size:24px}}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+.testbar{background:#FFF8E6;border:2px dashed #E0A93B;border-radius:18px;padding:16px 18px;margin-bottom:22px}
+.tb-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.tb-head strong{font-size:17px}
+.tb-tag{background:#8A5300;color:#fff;font-weight:700;font-size:12px;letter-spacing:.08em;border-radius:6px;padding:3px 8px}
+.tb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+.tb-kpis>div{background:#fff;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column}
+.tb-kpis span{font-size:13px;color:#5B6B7A;font-weight:600}.tb-kpis b{font-size:22px;font-variant-numeric:tabular-nums}.tb-kpis small{font-size:12px;color:#5B6B7A}
+.testbar details{margin-top:8px}.testbar summary{cursor:pointer;font-weight:600;color:#8A5300;min-height:32px;display:flex;align-items:center}
+.testbar .t td{font-size:14px;vertical-align:top}
+@media (max-width:820px){.tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
